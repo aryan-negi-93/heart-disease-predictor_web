@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heart Health AI - Predictor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); min-height: 100vh; }
+        .card { border: none; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .form-label { font-weight: 600; color: #495057; font-size: 0.9rem; }
+        .btn-predict { background-color: #e63946; border: none; padding: 12px; font-weight: bold; transition: 0.3s; }
+        .btn-predict:hover { background-color: #d62828; transform: translateY(-2px); }
+        .result-display { display: none; margin-top: 20px; border-radius: 10px; padding: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card p-4 p-md-5">
+                <h2 class="text-center mb-4 text-danger">❤️ Heart Disease AI Predictor</h2>
+                <p class="text-center text-muted mb-5">Please fill in the clinical parameters below for prediction.</p>
+                
+                <form id="heartForm">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Age</label>
+                            <input type="number" name="age" class="form-control" placeholder="e.g. 52" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Sex</label>
+                            <select name="sex" class="form-select">
+                                <option value="1">Male</option>
+                                <option value="0">Female</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Chest Pain Type (0-3)</label>
+                            <select name="cp" class="form-select">
+                                <option value="0">Typical Angina</option>
+                                <option value="1">Atypical Angina</option>
+                                <option value="2">Non-anginal Pain</option>
+                                <option value="3">Asymptomatic</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Resting BP (mm Hg)</label>
+                            <input type="number" name="trestbps" class="form-control" placeholder="e.g. 125" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Cholesterol (mg/dl)</label>
+                            <input type="number" name="chol" class="form-control" placeholder="e.g. 212" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">FBS over 120 (1=True, 0=False)</label>
+                            <select name="fbs" class="form-select">
+                                <option value="0">False</option>
+                                <option value="1">True</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">EKG Results (0-2)</label>
+                            <input type="number" name="restecg" class="form-control" min="0" max="2" value="1" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Max Heart Rate (thalach)</label>
+                            <input type="number" name="thalach" class="form-control" placeholder="e.g. 168" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Exercise Angina (1=Yes, 0=No)</label>
+                            <select name="exang" class="form-select">
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">ST Depression (oldpeak)</label>
+                            <input type="number" step="0.1" name="oldpeak" class="form-control" placeholder="e.g. 1.0" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Slope of ST (0-2)</label>
+                            <input type="number" name="slope" class="form-control" min="0" max="2" value="2" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">No. of Vessels (0-4)</label>
+                            <input type="number" name="ca" class="form-control" min="0" max="4" required>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Thallium (1-3)</label>
+                            <select name="thal" class="form-select">
+                                <option value="1">Normal</option>
+                                <option value="2">Fixed Defect</option>
+                                <option value="3">Reversable Defect</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-5">
+                        <button type="submit" class="btn btn-predict btn-danger w-50 text-white">Analyze Health Data</button>
+                    </div>
+                </form>
+
+                <div id="resultBox" class="result-display text-center alert">
+                    </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById('heartForm');
+    const resultBox = document.getElementById('resultBox');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        // Form data ko extract karna
+        const formData = new FormData(form);
+        const rawData = Object.fromEntries(formData.entries());
+
+        // Sabhi values ko numbers mein convert karna
+        const finalData = {};
+        for (let key in rawData) {
+            finalData[key] = parseFloat(rawData[key]);
+        }
+
+        // Result Box ko loading mode mein laana
+        resultBox.style.display = 'block';
+        resultBox.innerText = "Analyzing Clinical Data...";
+        resultBox.className = "result-display text-center alert alert-info";
+
+        try {
+            const response = await fetch('https://heart-disease-predictor-5f47.onrender.com/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(finalData)
+            });
+
+            if (!response.ok) throw new Error('API Error');
+
+            const data = await response.json();
+            
+            // Result ke hisab se UI update karna
+            if (data.result.includes("Detected")) {
+                resultBox.innerText = "⚠️ Attention: " + data.result;
+                resultBox.className = "result-display text-center alert alert-danger";
+            } else {
+                resultBox.innerText = "✅ Good News: " + data.result;
+                resultBox.className = "result-display text-center alert alert-success";
+            }
+        } catch (error) {
+            resultBox.innerText = "Error: Backend server is not responding!";
+            resultBox.className = "result-display text-center alert alert-warning";
+        }
+    });
+</script>
+
+</body>
+</html>
